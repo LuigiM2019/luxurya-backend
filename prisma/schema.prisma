@@ -1,0 +1,24 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Zona {
+  id          Int      @id @default(autoincrement())
+  descrizione String   @db.VarChar(255)
+  attivo      Boolean  @default(true)
+  datInsert   DateTime @default(now()) @map("dat_insert")
+  dataUpd     DateTime @updatedAt @map("data_upd")
+
+  @@map("zone")
+}
