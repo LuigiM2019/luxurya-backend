@@ -15,19 +15,19 @@ export class ZoneService {
     });
   }
 
-    async findOne(id: number) {
+  async findOne(id: number) {
     const zona = await this.prisma.zona.findUnique({
-        where: {
+      where: {
         id,
-        },
+      },
     });
 
     if (!zona) {
-        throw new NotFoundException('Zona non trovata');
+      throw new NotFoundException('Zona non trovata');
     }
 
     return zona;
-    }
+  }
 
   async create(data: CreateZoneDto) {
     return this.prisma.zona.create({
@@ -38,28 +38,27 @@ export class ZoneService {
     });
   }
 
-    async update(id: number, data: UpdateZoneDto) {
+  async update(id: number, data: UpdateZoneDto) {
     await this.findOne(id);
 
     return this.prisma.zona.update({
-        where: {
+      where: {
         id,
-        },
-        data: {
+      },
+      data: {
         descrizione: data.descrizione,
         attivo: data.attivo,
-        },
+      },
     });
-    }
+  }
 
-    async remove(id: number) {
+  async remove(id: number) {
     await this.findOne(id);
 
     return this.prisma.zona.delete({
-        where: {
+      where: {
         id,
-        },
+      },
     });
-    }
-
+  }
 }
