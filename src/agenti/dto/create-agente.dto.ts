@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { RuoloAgente } from '../../generated/prisma/client';
 import {
   IsBoolean,
+  IsEnum,
   IsEmail,
   IsInt,
   IsNotEmpty,
@@ -39,6 +41,14 @@ export class CreateAgenteDto {
   @IsNotEmpty()
   @MaxLength(100)
   cognome: string;
+
+  @ApiProperty({
+    enum: RuoloAgente,
+    example: RuoloAgente.AGENTE,
+    description: "Ruolo dell'agente",
+  })
+  @IsEnum(RuoloAgente)
+  ruolo: RuoloAgente;
 
   @ApiPropertyOptional({
     example: '+39 333 1234567',

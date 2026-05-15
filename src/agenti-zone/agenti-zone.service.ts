@@ -1,9 +1,10 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client';
+import { Prisma, RuoloAgente } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAgenteZonaDto } from './dto/create-agente-zona.dto';
 import { UpdateAgenteZonaDto } from './dto/update-agente-zona.dto';
@@ -21,6 +22,7 @@ const agenteZonaSelect = {
       codice: true,
       nome: true,
       cognome: true,
+      ruolo: true,
     },
   },
   zona: {
@@ -118,6 +120,7 @@ export class AgentiZoneService {
         },
         select: {
           id: true,
+          ruolo: true,
         },
       }),
       this.prisma.zona.findUnique({
@@ -132,6 +135,12 @@ export class AgentiZoneService {
 
     if (!agente || !zona) {
       throw new NotFoundException('Agente o zona non trovati');
+    }
+
+    if (agente.ruolo !== RuoloAgente.AGENTE) {
+      throw new BadRequestException(
+        'Solo un agente operativo può essere assegnato a una zona',
+      );
     }
   }
 

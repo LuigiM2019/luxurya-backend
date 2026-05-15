@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import { Prisma } from '../generated/prisma/client';
+import { Prisma, RuoloAgente } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAgenteDto } from './dto/create-agente.dto';
 import { UpdateAgenteDto } from './dto/update-agente.dto';
@@ -15,6 +15,7 @@ const agenteSelect = {
   codice: true,
   nome: true,
   cognome: true,
+  ruolo: true,
   telefono: true,
   email: true,
   username: true,
@@ -50,6 +51,13 @@ const agenteSelect = {
   },
 } satisfies Prisma.AgenteSelect;
 
+type GerarchiaAgenteData = {
+  ruolo: RuoloAgente;
+  idViceresponsabile?: number | null;
+  idResponsabile?: number | null;
+  idDirettore?: number | null;
+};
+
 @Injectable()
 export class AgentiService {
   constructor(private readonly prisma: PrismaService) {}
@@ -79,7 +87,7 @@ export class AgentiService {
   }
 
   async create(data: CreateAgenteDto) {
-    await this.verificaSuperiori(data);
+    await this.validateGerarchiaAgente(data);
 
     const agenteData = await this.buildCreateAgenteData(data);
 
@@ -94,9 +102,11 @@ export class AgentiService {
   }
 
   async update(id: number, data: UpdateAgenteDto) {
-    await this.findOne(id);
-    this.verificaSuperioreSeStesso(id, data);
-    await this.verificaSuperiori(data);
+    const existingAgente = await this.findOne(id);
+    const finalAgenteState = this.buildFinalAgenteState(existingAgente, data);
+
+    this.verificaSuperioreSeStesso(id, finalAgenteState);
+    await this.validateGerarchiaAgente(finalAgenteState);
 
     const agenteData = await this.buildUpdateAgenteData(data);
 
@@ -127,10 +137,11 @@ export class AgentiService {
   private async buildCreateAgenteData(
     data: CreateAgenteDto,
   ): Promise<Prisma.AgenteUncheckedCreateInput> {
-    const { password, ...rest } = data;
+    const { password, ruolo, ...rest } = data;
 
     const agenteData: Prisma.AgenteUncheckedCreateInput = {
       ...rest,
+      ruolo,
     };
 
     if (password !== undefined) {
@@ -143,11 +154,15 @@ export class AgentiService {
   private async buildUpdateAgenteData(
     data: UpdateAgenteDto,
   ): Promise<Prisma.AgenteUncheckedUpdateInput> {
-    const { password, ...rest } = data;
+    const { password, ruolo, ...rest } = data;
 
     const agenteData: Prisma.AgenteUncheckedUpdateInput = {
       ...rest,
     };
+
+    if (ruolo !== undefined) {
+      agenteData.ruolo = ruolo;
+    }
 
     if (password !== undefined) {
       agenteData.passwordHash = await bcrypt.hash(password, 10);
@@ -168,37 +183,143 @@ export class AgentiService {
     }
   }
 
-  private async verificaSuperiori(
-    data: Pick<
-      CreateAgenteDto | UpdateAgenteDto,
-      'idViceresponsabile' | 'idResponsabile' | 'idDirettore'
+  private buildFinalAgenteState(
+    agente: Pick<
+      Prisma.AgenteGetPayload<{ select: typeof agenteSelect }>,
+      'ruolo' | 'idViceresponsabile' | 'idResponsabile' | 'idDirettore'
     >,
-  ) {
-    const superioriIds = [
-      data.idViceresponsabile,
-      data.idResponsabile,
-      data.idDirettore,
-    ].filter((id): id is number => id !== undefined && id !== null);
+    data: UpdateAgenteDto,
+  ): GerarchiaAgenteData {
+    return {
+      ruolo: data.ruolo ?? agente.ruolo,
+      idViceresponsabile:
+        data.idViceresponsabile !== undefined
+          ? data.idViceresponsabile
+          : agente.idViceresponsabile,
+      idResponsabile:
+        data.idResponsabile !== undefined
+          ? data.idResponsabile
+          : agente.idResponsabile,
+      idDirettore:
+        data.idDirettore !== undefined ? data.idDirettore : agente.idDirettore,
+    };
+  }
 
-    if (superioriIds.length === 0) {
+  private async validateGerarchiaAgente(data: GerarchiaAgenteData) {
+    this.validateRuoloGerarchia(data);
+
+    await this.validateSuperiori(data);
+  }
+
+  private validateRuoloGerarchia(data: GerarchiaAgenteData) {
+    const hasViceresponsabile =
+      data.idViceresponsabile !== undefined && data.idViceresponsabile !== null;
+    const hasResponsabile =
+      data.idResponsabile !== undefined && data.idResponsabile !== null;
+    const hasDirettore =
+      data.idDirettore !== undefined && data.idDirettore !== null;
+
+    switch (data.ruolo) {
+      case RuoloAgente.AGENTE:
+        return;
+      case RuoloAgente.VICERESPONSABILE:
+        if (hasViceresponsabile) {
+          throw new BadRequestException(
+            'Un viceresponsabile non può avere un viceresponsabile superiore',
+          );
+        }
+        return;
+      case RuoloAgente.RESPONSABILE:
+        if (hasViceresponsabile || hasResponsabile) {
+          throw new BadRequestException(
+            'Un responsabile può avere solo un direttore superiore',
+          );
+        }
+        return;
+      case RuoloAgente.DIRETTORE:
+        if (hasViceresponsabile || hasResponsabile || hasDirettore) {
+          throw new BadRequestException('Un direttore non può avere superiori');
+        }
+        return;
+    }
+  }
+
+  private async validateSuperiori(data: GerarchiaAgenteData) {
+    const superiori: Array<{
+      id: number;
+      ruoloAtteso: RuoloAgente;
+      messaggioErroreRuolo: string;
+    }> = [];
+
+    if (
+      data.idViceresponsabile !== undefined &&
+      data.idViceresponsabile !== null
+    ) {
+      superiori.push({
+        id: data.idViceresponsabile,
+        ruoloAtteso: RuoloAgente.VICERESPONSABILE,
+        messaggioErroreRuolo:
+          'Il viceresponsabile indicato non ha ruolo VICERESPONSABILE',
+      });
+    }
+
+    if (data.idResponsabile !== undefined && data.idResponsabile !== null) {
+      superiori.push({
+        id: data.idResponsabile,
+        ruoloAtteso: RuoloAgente.RESPONSABILE,
+        messaggioErroreRuolo:
+          'Il responsabile indicato non ha ruolo RESPONSABILE',
+      });
+    }
+
+    if (data.idDirettore !== undefined && data.idDirettore !== null) {
+      superiori.push({
+        id: data.idDirettore,
+        ruoloAtteso: RuoloAgente.DIRETTORE,
+        messaggioErroreRuolo: 'Il direttore indicato non ha ruolo DIRETTORE',
+      });
+    }
+
+    if (superiori.length === 0) {
       return;
     }
 
     const agenti = await this.prisma.agente.findMany({
       where: {
         id: {
-          in: [...new Set(superioriIds)],
+          in: [...new Set(superiori.map(({ id }) => id))],
         },
       },
       select: {
         id: true,
+        ruolo: true,
       },
     });
 
-    if (agenti.length !== new Set(superioriIds).size) {
+    if (agenti.length !== new Set(superiori.map(({ id }) => id)).size) {
       throw new NotFoundException(
         'Uno degli agenti indicati come superiore non esiste',
       );
+    }
+
+    const agentiById = new Map(agenti.map((agente) => [agente.id, agente]));
+
+    for (const superiore of superiori) {
+      this.validateRuoloSuperiore(
+        agentiById.get(superiore.id)!,
+        superiore.ruoloAtteso,
+        superiore.messaggioErroreRuolo,
+      );
+    }
+  }
+
+  private validateRuoloSuperiore(
+    superiore: { ruolo: RuoloAgente },
+    ruoloAtteso: RuoloAgente,
+    messaggioErroreRuolo: string,
+  ) {
+    if (superiore.ruolo !== ruoloAtteso) {
+      throw new BadRequestException(messaggioErroreRuolo);
     }
   }
 

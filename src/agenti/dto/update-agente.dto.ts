@@ -1,6 +1,8 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { RuoloAgente } from '../../generated/prisma/client';
 import {
   IsBoolean,
+  IsEnum,
   IsEmail,
   IsInt,
   IsOptional,
@@ -38,6 +40,15 @@ export class UpdateAgenteDto {
   @IsString()
   @MaxLength(100)
   cognome?: string;
+
+  @ApiPropertyOptional({
+    enum: RuoloAgente,
+    example: RuoloAgente.AGENTE,
+    description: "Ruolo dell'agente",
+  })
+  @IsOptional()
+  @IsEnum(RuoloAgente)
+  ruolo?: RuoloAgente;
 
   @ApiPropertyOptional({
     example: '+39 333 1234567',
@@ -90,24 +101,27 @@ export class UpdateAgenteDto {
   @ApiPropertyOptional({
     example: 10,
     description: 'ID del viceresponsabile',
+    nullable: true,
   })
   @IsOptional()
   @IsInt()
-  idViceresponsabile?: number;
+  idViceresponsabile?: number | null;
 
   @ApiPropertyOptional({
     example: 20,
     description: 'ID del responsabile',
+    nullable: true,
   })
   @IsOptional()
   @IsInt()
-  idResponsabile?: number;
+  idResponsabile?: number | null;
 
   @ApiPropertyOptional({
     example: 30,
     description: 'ID del direttore',
+    nullable: true,
   })
   @IsOptional()
   @IsInt()
-  idDirettore?: number;
+  idDirettore?: number | null;
 }

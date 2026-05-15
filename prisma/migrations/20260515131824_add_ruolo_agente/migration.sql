@@ -1,0 +1,5 @@
+-- CreateEnum
+CREATE TYPE "RuoloAgente" AS ENUM ('AGENTE', 'VICERESPONSABILE', 'RESPONSABILE', 'DIRETTORE');
+
+-- AlterTable
+ALTER TABLE "agenti" ADD COLUMN     "ruolo" "RuoloAgente" NOT NULL DEFAULT 'AGENTE';
