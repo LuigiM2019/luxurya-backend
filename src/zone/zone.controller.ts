@@ -7,18 +7,29 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
+import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { ZoneService } from './zone.service';
 import { CreateZoneDto } from './dto/create-zone.dto';
+import { FilterZoneDto } from './dto/filter-zone.dto';
 import { UpdateZoneDto } from './dto/update-zone.dto';
 
+@ApiTags('Zone')
 @Controller('zone')
 export class ZoneController {
   constructor(private readonly zoneService: ZoneService) {}
 
   @Get()
-  findAll() {
-    return this.zoneService.findAll();
+  @ApiQuery({ name: 'descrizione', required: false, type: String })
+  @ApiQuery({
+    name: 'attivo',
+    required: false,
+    type: String,
+    enum: ['true', 'false'],
+  })
+  findAll(@Query() filters: FilterZoneDto) {
+    return this.zoneService.findAll(filters);
   }
 
   @Get(':id')

@@ -7,11 +7,14 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AgentiService } from './agenti.service';
 import { CreateAgenteDto } from './dto/create-agente.dto';
+import { FilterAgentiDto } from './dto/filter-agenti.dto';
 import { UpdateAgenteDto } from './dto/update-agente.dto';
+import { RuoloAgente } from '../generated/prisma/client';
 
 @ApiTags('Agenti')
 @Controller('agenti')
@@ -19,8 +22,22 @@ export class AgentiController {
   constructor(private readonly agentiService: AgentiService) {}
 
   @Get()
-  findAll() {
-    return this.agentiService.findAll();
+  @ApiQuery({ name: 'ruolo', required: false, enum: RuoloAgente })
+  @ApiQuery({
+    name: 'attivo',
+    required: false,
+    type: String,
+    enum: ['true', 'false'],
+  })
+  @ApiQuery({ name: 'codice', required: false, type: String })
+  @ApiQuery({ name: 'username', required: false, type: String })
+  @ApiQuery({ name: 'email', required: false, type: String })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'idViceresponsabile', required: false, type: Number })
+  @ApiQuery({ name: 'idResponsabile', required: false, type: Number })
+  @ApiQuery({ name: 'idDirettore', required: false, type: Number })
+  findAll(@Query() filters: FilterAgentiDto) {
+    return this.agentiService.findAll(filters);
   }
 
   @Get(':id')

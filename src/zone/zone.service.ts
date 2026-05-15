@@ -1,14 +1,31 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateZoneDto } from './dto/create-zone.dto';
+import { FilterZoneDto } from './dto/filter-zone.dto';
 import { UpdateZoneDto } from './dto/update-zone.dto';
 
 @Injectable()
 export class ZoneService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll() {
+  async findAll(filters?: FilterZoneDto) {
+    const where: Prisma.ZonaWhereInput = {};
+    const descrizione = filters?.descrizione?.trim();
+
+    if (descrizione) {
+      where.descrizione = {
+        contains: descrizione,
+        mode: 'insensitive',
+      };
+    }
+
+    if (filters?.attivo !== undefined) {
+      where.attivo = filters.attivo === 'true';
+    }
+
     return this.prisma.zona.findMany({
+      where,
       orderBy: {
         id: 'asc',
       },

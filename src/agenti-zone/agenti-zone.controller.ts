@@ -7,10 +7,12 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AgentiZoneService } from './agenti-zone.service';
 import { CreateAgenteZonaDto } from './dto/create-agente-zona.dto';
+import { FilterAgentiZoneDto } from './dto/filter-agenti-zone.dto';
 import { UpdateAgenteZonaDto } from './dto/update-agente-zona.dto';
 
 @ApiTags('Agenti Zone')
@@ -19,8 +21,18 @@ export class AgentiZoneController {
   constructor(private readonly agentiZoneService: AgentiZoneService) {}
 
   @Get()
-  findAll() {
-    return this.agentiZoneService.findAll();
+  @ApiQuery({ name: 'idAgente', required: false, type: Number })
+  @ApiQuery({ name: 'idZona', required: false, type: Number })
+  @ApiQuery({
+    name: 'attivo',
+    required: false,
+    type: String,
+    enum: ['true', 'false'],
+  })
+  @ApiQuery({ name: 'searchAgente', required: false, type: String })
+  @ApiQuery({ name: 'searchZona', required: false, type: String })
+  findAll(@Query() filters: FilterAgentiZoneDto) {
+    return this.agentiZoneService.findAll(filters);
   }
 
   @Get(':id')

@@ -8,6 +8,7 @@ import * as bcrypt from 'bcrypt';
 import { Prisma, RuoloAgente } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAgenteDto } from './dto/create-agente.dto';
+import { FilterAgentiDto } from './dto/filter-agenti.dto';
 import { UpdateAgenteDto } from './dto/update-agente.dto';
 
 const agenteSelect = {
@@ -31,6 +32,7 @@ const agenteSelect = {
       codice: true,
       nome: true,
       cognome: true,
+      ruolo: true,
     },
   },
   responsabile: {
@@ -39,6 +41,7 @@ const agenteSelect = {
       codice: true,
       nome: true,
       cognome: true,
+      ruolo: true,
     },
   },
   direttore: {
@@ -47,6 +50,7 @@ const agenteSelect = {
       codice: true,
       nome: true,
       cognome: true,
+      ruolo: true,
     },
   },
 } satisfies Prisma.AgenteSelect;
@@ -62,8 +66,91 @@ type GerarchiaAgenteData = {
 export class AgentiService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll() {
+  async findAll(filters?: FilterAgentiDto) {
+    const where: Prisma.AgenteWhereInput = {};
+    const codice = filters?.codice?.trim();
+    const username = filters?.username?.trim();
+    const email = filters?.email?.trim();
+    const search = filters?.search?.trim();
+
+    if (filters?.ruolo !== undefined) {
+      where.ruolo = filters.ruolo;
+    }
+
+    if (filters?.attivo !== undefined) {
+      where.attivo = filters.attivo === 'true';
+    }
+
+    if (codice) {
+      where.codice = {
+        contains: codice,
+        mode: 'insensitive',
+      };
+    }
+
+    if (username) {
+      where.username = {
+        contains: username,
+        mode: 'insensitive',
+      };
+    }
+
+    if (email) {
+      where.email = {
+        contains: email,
+        mode: 'insensitive',
+      };
+    }
+
+    if (filters?.idViceresponsabile !== undefined) {
+      where.idViceresponsabile = filters.idViceresponsabile;
+    }
+
+    if (filters?.idResponsabile !== undefined) {
+      where.idResponsabile = filters.idResponsabile;
+    }
+
+    if (filters?.idDirettore !== undefined) {
+      where.idDirettore = filters.idDirettore;
+    }
+
+    if (search) {
+      where.OR = [
+        {
+          codice: {
+            contains: search,
+            mode: 'insensitive',
+          },
+        },
+        {
+          nome: {
+            contains: search,
+            mode: 'insensitive',
+          },
+        },
+        {
+          cognome: {
+            contains: search,
+            mode: 'insensitive',
+          },
+        },
+        {
+          email: {
+            contains: search,
+            mode: 'insensitive',
+          },
+        },
+        {
+          username: {
+            contains: search,
+            mode: 'insensitive',
+          },
+        },
+      ];
+    }
+
     return this.prisma.agente.findMany({
+      where,
       select: agenteSelect,
       orderBy: {
         id: 'asc',

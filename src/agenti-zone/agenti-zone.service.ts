@@ -7,6 +7,7 @@ import {
 import { Prisma, RuoloAgente } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAgenteZonaDto } from './dto/create-agente-zona.dto';
+import { FilterAgentiZoneDto } from './dto/filter-agenti-zone.dto';
 import { UpdateAgenteZonaDto } from './dto/update-agente-zona.dto';
 
 const agenteZonaSelect = {
@@ -38,8 +39,63 @@ const agenteZonaSelect = {
 export class AgentiZoneService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll() {
+  async findAll(filters?: FilterAgentiZoneDto) {
+    const where: Prisma.AgenteZonaWhereInput = {};
+    const searchAgente = filters?.searchAgente?.trim();
+    const searchZona = filters?.searchZona?.trim();
+
+    if (filters?.idAgente !== undefined) {
+      where.idAgente = filters.idAgente;
+    }
+
+    if (filters?.idZona !== undefined) {
+      where.idZona = filters.idZona;
+    }
+
+    if (filters?.attivo !== undefined) {
+      where.attivo = filters.attivo === 'true';
+    }
+
+    if (searchAgente) {
+      where.agente = {
+        is: {
+          OR: [
+            {
+              codice: {
+                contains: searchAgente,
+                mode: 'insensitive',
+              },
+            },
+            {
+              nome: {
+                contains: searchAgente,
+                mode: 'insensitive',
+              },
+            },
+            {
+              cognome: {
+                contains: searchAgente,
+                mode: 'insensitive',
+              },
+            },
+          ],
+        },
+      };
+    }
+
+    if (searchZona) {
+      where.zona = {
+        is: {
+          descrizione: {
+            contains: searchZona,
+            mode: 'insensitive',
+          },
+        },
+      };
+    }
+
     return this.prisma.agenteZona.findMany({
+      where,
       select: agenteZonaSelect,
       orderBy: {
         id: 'asc',
