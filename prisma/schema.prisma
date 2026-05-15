@@ -19,6 +19,7 @@ model Zona {
   attivo      Boolean  @default(true)
   datInsert   DateTime @default(now()) @map("dat_insert")
   dataUpd     DateTime @updatedAt @map("data_upd")
+  agenteZona  AgenteZona?
 
   @@map("zone")
 }
@@ -44,6 +45,21 @@ model Agente {
   agentiResponsabile     Agente[] @relation("AgenteResponsabile")
   direttore              Agente?  @relation("AgenteDirettore", fields: [idDirettore], references: [id], onDelete: SetNull)
   agentiDirettore        Agente[] @relation("AgenteDirettore")
+  agentiZone             AgenteZona[]
 
   @@map("agenti")
+}
+
+model AgenteZona {
+  id         Int      @id @default(autoincrement())
+  idAgente   Int      @map("id_agente")
+  idZona     Int      @unique @map("id_zona")
+  attivo     Boolean  @default(true)
+  dataInsert DateTime @default(now()) @map("data_insert")
+  dataUpd    DateTime @updatedAt @map("data_upd")
+  agente     Agente   @relation(fields: [idAgente], references: [id], onDelete: Cascade)
+  zona       Zona     @relation(fields: [idZona], references: [id], onDelete: Cascade)
+
+  @@index([idAgente])
+  @@map("agenti_zone")
 }
