@@ -71,3 +71,61 @@ model AgenteZona {
   @@index([idAgente])
   @@map("agenti_zone")
 }
+
+model Stato {
+  id          Int       @id @default(autoincrement())
+  codice      String    @unique @db.VarChar(10)
+  descrizione String    @db.VarChar(100)
+  attivo      Boolean   @default(true)
+  dataInsert  DateTime  @default(now()) @map("data_insert")
+  dataUpd     DateTime  @updatedAt @map("data_upd")
+  regioni     Regione[]
+
+  @@map("stati")
+}
+
+model Regione {
+  id          Int          @id @default(autoincrement())
+  codice      String       @unique @db.VarChar(10)
+  descrizione String       @db.VarChar(100)
+  idStato     Int          @map("id_stato")
+  attivo      Boolean      @default(true)
+  dataInsert  DateTime     @default(now()) @map("data_insert")
+  dataUpd     DateTime     @updatedAt @map("data_upd")
+  stato       Stato        @relation(fields: [idStato], references: [id], onDelete: Cascade)
+  province    Provincia[]
+
+  @@index([idStato])
+  @@map("regioni")
+}
+
+model Provincia {
+  id          Int      @id @default(autoincrement())
+  codice      String   @unique @db.VarChar(10)
+  sigla       String   @db.VarChar(5)
+  descrizione String   @db.VarChar(100)
+  idRegione   Int      @map("id_regione")
+  attivo      Boolean  @default(true)
+  dataInsert  DateTime @default(now()) @map("data_insert")
+  dataUpd     DateTime @updatedAt @map("data_upd")
+  regione     Regione  @relation(fields: [idRegione], references: [id], onDelete: Cascade)
+  comuni      Comune[]
+
+  @@index([idRegione])
+  @@map("province")
+}
+
+model Comune {
+  id          Int       @id @default(autoincrement())
+  codiceIstat String    @unique @map("codice_istat") @db.VarChar(20)
+  descrizione String    @db.VarChar(150)
+  cap         String?   @db.VarChar(10)
+  idProvincia Int       @map("id_provincia")
+  attivo      Boolean   @default(true)
+  dataInsert  DateTime  @default(now()) @map("data_insert")
+  dataUpd     DateTime  @updatedAt @map("data_upd")
+  provincia   Provincia @relation(fields: [idProvincia], references: [id], onDelete: Cascade)
+
+  @@index([idProvincia])
+  @@map("comuni")
+}
