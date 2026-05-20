@@ -4,6 +4,8 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AgentiModule } from './agenti/agenti.module';
 import { AgentiZoneModule } from './agenti-zone/agenti-zone.module';
+import { ClientiIndirizziModule } from './clienti-indirizzi/clienti-indirizzi.module';
+import { ClientiModule } from './clienti/clienti.module';
 import { ComuniModule } from './comuni/comuni.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProvinceModule } from './province/province.module';
@@ -20,6 +22,8 @@ import { ZoneModule } from './zone/zone.module';
     ZoneModule,
     AgentiModule,
     AgentiZoneModule,
+    ClientiModule,
+    ClientiIndirizziModule,
     StatiModule,
     RegioniModule,
     ProvinceModule,

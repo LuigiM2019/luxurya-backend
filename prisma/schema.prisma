@@ -20,6 +20,21 @@ enum RuoloAgente {
   DIRETTORE
 }
 
+enum TipoCliente {
+  DITTA_INDIVIDUALE
+  AZIENDA
+  PRIVATO
+  ALTRO
+}
+
+enum TipoIndirizzoCliente {
+  SEDE_LEGALE
+  SEDE_OPERATIVA
+  PUNTO_VENDITA
+  CONSEGNA
+  ALTRO
+}
+
 model Zona {
   id          Int      @id @default(autoincrement())
   descrizione String   @db.VarChar(255)
@@ -27,6 +42,7 @@ model Zona {
   datInsert   DateTime @default(now()) @map("dat_insert")
   dataUpd     DateTime @updatedAt @map("data_upd")
   agenteZona  AgenteZona?
+  clienti     Cliente[]
 
   @@map("zone")
 }
@@ -125,7 +141,58 @@ model Comune {
   dataInsert  DateTime  @default(now()) @map("data_insert")
   dataUpd     DateTime  @updatedAt @map("data_upd")
   provincia   Provincia @relation(fields: [idProvincia], references: [id], onDelete: Cascade)
+  clientiIndirizzi ClienteIndirizzo[]
 
   @@index([idProvincia])
   @@map("comuni")
+}
+
+model Cliente {
+  id             Int                @id @default(autoincrement())
+  tipo           TipoCliente
+  ragioneSociale String?            @map("ragione_sociale") @db.VarChar(150)
+  denominazione  String             @db.VarChar(150)
+  nome           String?            @db.VarChar(100)
+  cognome        String?            @db.VarChar(100)
+  piva           String?            @unique @db.VarChar(20)
+  codiceFiscale  String?            @unique @map("codice_fiscale") @db.VarChar(20)
+  telefono1      String?            @db.VarChar(30)
+  telefono2      String?            @db.VarChar(30)
+  cellulare      String?            @db.VarChar(30)
+  email          String?            @db.VarChar(150)
+  sdi            String?            @db.VarChar(20)
+  pec            String?            @db.VarChar(150)
+  idZona         Int                @map("id_zona")
+  attivo         Boolean            @default(true)
+  dataInsert     DateTime           @default(now()) @map("data_insert")
+  dataUpd        DateTime           @updatedAt @map("data_upd")
+  zona           Zona               @relation(fields: [idZona], references: [id], onDelete: Restrict)
+  indirizzi      ClienteIndirizzo[]
+
+  @@index([idZona])
+  @@map("clienti")
+}
+
+model ClienteIndirizzo {
+  id             Int                  @id @default(autoincrement())
+  idCliente      Int                  @map("id_cliente")
+  tipo           TipoIndirizzoCliente @default(SEDE_OPERATIVA)
+  indirizzo      String               @db.VarChar(150)
+  civico         String?              @db.VarChar(20)
+  cap            String?              @db.VarChar(10)
+  idComune       Int                  @map("id_comune")
+  localita       String?              @db.VarChar(100)
+  latitudine     Decimal?             @db.Decimal(10, 7)
+  longitudine    Decimal?             @db.Decimal(10, 7)
+  placeId        String?              @map("place_id") @db.VarChar(255)
+  principale     Boolean              @default(true)
+  attivo         Boolean              @default(true)
+  dataInsert     DateTime             @default(now()) @map("data_insert")
+  dataUpd        DateTime             @updatedAt @map("data_upd")
+  cliente        Cliente              @relation(fields: [idCliente], references: [id], onDelete: Cascade)
+  comune         Comune               @relation(fields: [idComune], references: [id], onDelete: Restrict)
+
+  @@index([idCliente])
+  @@index([idComune])
+  @@map("clienti_indirizzi")
 }
